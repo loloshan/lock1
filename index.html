@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Замок · 20ER</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0d1117;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Segoe UI', 'Courier New', sans-serif;
+            overflow: hidden;
+        }
+
+        .scene {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2rem;
+        }
+
+        /* ----- ЗАМОК ----- */
+        .lock-wrapper {
+            position: relative;
+            transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .lock-wrapper.unlocked {
+            animation: vanish 1s forwards;
+        }
+
+        @keyframes vanish {
+            0% {
+                opacity: 1;
+                transform: scale(1);
+                filter: blur(0px);
+            }
+            30% {
+                opacity: 0.8;
+                transform: scale(1.1);
+                filter: blur(2px);
+            }
+            100% {
+                opacity: 0;
+                transform: scale(1.6);
+                filter: blur(10px);
+                pointer-events: none;
+            }
+        }
+
+        /* SVG замок */
+        .lock-svg {
+            width: 140px;
+            height: 180px;
+            filter: drop-shadow(0 0 30px rgba(255, 200, 60, 0.5));
+            transition: filter 0.5s;
+        }
+
+        .lock-wrapper:hover .lock-svg {
+            filter: drop-shadow(0 0 45px rgba(255, 200, 60, 0.8));
+        }
+
+        .lock-body {
+            fill: #2a2a3a;
+            stroke: #c9a44b;
+            stroke-width: 3;
+        }
+        .lock-shackle {
+            fill: none;
+            stroke: #c9a44b;
+            stroke-width: 5;
+            stroke-linecap: round;
+        }
+        .lock-keyhole {
+            fill: #0d1117;
+            stroke: #c9a44b;
+            stroke-width: 2;
+        }
+        .lock-dot {
+            fill: #f0c060;
+        }
+
+        /* ----- ПОЛЕ ВВОДА ----- */
+        .input-group {
+            display: flex;
+            gap: 0.6rem;
+            align-items: center;
+            background: #161b22;
+            padding: 0.5rem 0.5rem 0.5rem 1.2rem;
+            border-radius: 3rem;
+            border: 1px solid #3a3a4a;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.6);
+            transition: border 0.3s;
+        }
+
+        .input-group:focus-within {
+            border-color: #c9a44b;
+            box-shadow: 0 0 25px rgba(200, 160, 60, 0.3);
+        }
+
+        .input-group input {
+            background: transparent;
+            border: none;
+            outline: none;
+            color: #e0d6c0;
+            font-size: 1.3rem;
+            letter-spacing: 3px;
+            width: 130px;
+            font-family: 'Courier New', monospace;
+            text-transform: uppercase;
+        }
+
+        .input-group input::placeholder {
+            color: #5a5a6e;
+            letter-spacing: 2px;
+            font-size: 0.9rem;
+        }
+
+        .input-group button {
+            background: #c9a44b;
+            border: none;
+            color: #0d1117;
+            font-weight: bold;
+            font-size: 1rem;
+            padding: 0.7rem 1.4rem;
+            border-radius: 2.5rem;
+            cursor: pointer;
+            letter-spacing: 1px;
+            transition: all 0.25s;
+            font-family: inherit;
+        }
+
+        .input-group button:hover {
+            background: #e0ba5a;
+            box-shadow: 0 0 18px rgba(200, 160, 60, 0.6);
+        }
+
+        .input-group button:active {
+            transform: scale(0.95);
+        }
+
+        /* ----- СЕКРЕТНОЕ СООБЩЕНИЕ ----- */
+        .secret-message {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 2.4rem;
+            font-weight: bold;
+            letter-spacing: 0.6rem;
+            color: #f0d060;
+            text-shadow: 0 0 25px #f9a800, 0 0 60px #f09000;
+            opacity: 0;
+            transition: opacity 1.2s ease 0.6s;
+            pointer-events: none;
+            white-space: nowrap;
+            font-family: 'Courier New', monospace;
+            text-align: center;
+        }
+
+        .secret-message.visible {
+            opacity: 1;
+            animation: glowPulse 2s infinite;
+        }
+
+        @keyframes glowPulse {
+            0%,
+            100% {
+                text-shadow: 0 0 25px #f9a800, 0 0 60px #f09000;
+            }
+            50% {
+                text-shadow: 0 0 45px #ffcc00, 0 0 90px #f09000, 0 0 120px #ff8800;
+            }
+        }
+
+        /* ----- ПОДСКАЗКА ОШИБКИ ----- */
+        .error-shake {
+            animation: shake 0.4s ease;
+        }
+
+        @keyframes shake {
+            0%,
+            100% {
+                transform: translateX(0);
+            }
+            25% {
+                transform: translateX(-8px);
+            }
+            75% {
+                transform: translateX(8px);
+            }
+        }
+
+        .hint-text {
+            color: #5a5a6e;
+            font-size: 0.8rem;
+            letter-spacing: 2px;
+            margin-top: -0.8rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="scene">
+        <!-- Замок -->
+        <div class="lock-wrapper" id="lockWrapper">
+            <svg class="lock-svg" viewBox="0 0 120 160" xmlns="http://www.w3.org/2000/svg">
+                <!-- Дужка замка -->
+                <rect x="38" y="10" width="44" height="50" rx="22" ry="22"
+                class="lock-shackle" />
+                <!-- Тело замка -->
+                <rect x="22" y="58" width="76" height="72" rx="12" ry="12"
+                class="lock-body" />
+                <!-- Замочная скважина -->
+                <circle cx="60" cy="90" r="14" class="lock-keyhole" />
+                <rect x="56" y="90" width="8" height="20" rx="3" class="lock-keyhole" />
+                <circle cx="60" cy="84" r="3" class="lock-dot" />
+            </svg>
+        </div>
+
+        <!-- Секретное сообщение (изначально скрыто) -->
+        <div class="secret-message" id="secretMessage">2951 тебе это поможет</div>
+
+        <!-- Поле ввода -->
+        <div class="input-group" id="inputGroup">
+            <input
+            type="text"
+            id="passwordInput"
+            placeholder="Введите пароль"
+            maxlength="10"
+            autocomplete="off"
+            />
+            <button id="submitBtn">Открыть</button>
+        </div>
+        <div class="hint-text">▸ 20ER ◂</div>
+    </div>
+
+    <script>
+        const correctPassword = "20ER";
+        const lockWrapper = document.getElementById("lockWrapper");
+        const secretMessage = document.getElementById("secretMessage");
+        const passwordInput = document.getElementById("passwordInput");
+        const submitBtn = document.getElementById("submitBtn");
+        const inputGroup = document.getElementById("inputGroup");
+
+        // Функция проверки пароля
+        function tryUnlock() {
+            const entered = passwordInput.value.trim().toUpperCase();
+
+            if (entered === correctPassword) {
+                // Успех! Запускаем анимацию исчезновения замка
+                lockWrapper.classList.add("unlocked");
+
+                // Показываем секретное сообщение
+                secretMessage.classList.add("visible");
+
+                // Скрываем поле ввода (замок исчез, пароль больше не нужен)
+                setTimeout(() => {
+                    inputGroup.style.opacity = "0";
+                    inputGroup.style.transition = "opacity 0.6s";
+                    inputGroup.style.pointerEvents = "none";
+                }, 500);
+
+                // Убираем замок из DOM после анимации (опционально)
+                setTimeout(() => {
+                    lockWrapper.style.display = "none";
+                }, 1000);
+
+                // Очищаем поле
+                passwordInput.value = "";
+                passwordInput.blur();
+            } else {
+                // Ошибка: трясём замок
+                lockWrapper.classList.add("error-shake");
+                passwordInput.classList.add("error-shake");
+
+                // Подсветка красным
+                passwordInput.style.color = "#ff6b6b";
+                inputGroup.style.borderColor = "#ff4444";
+
+                setTimeout(() => {
+                    lockWrapper.classList.remove("error-shake");
+                    passwordInput.classList.remove("error-shake");
+                    passwordInput.style.color = "#e0d6c0";
+                    inputGroup.style.borderColor = "#3a3a4a";
+                }, 500);
+
+                // Выделяем текст для повторного ввода
+                passwordInput.select();
+            }
+        }
+
+        // Кнопка "Открыть"
+        submitBtn.addEventListener("click", tryUnlock);
+
+        // Нажатие Enter в поле ввода
+        passwordInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                tryUnlock();
+            }
+        });
+
+        // Автофокус при загрузке
+        passwordInput.focus();
+
+        // Повторный фокус при клике в любое место (если замок ещё не открыт)
+        document.addEventListener("click", () => {
+            if (!lockWrapper.classList.contains("unlocked")) {
+                passwordInput.focus();
+            }
+        });
+    </script>
+</body>
+</html>
